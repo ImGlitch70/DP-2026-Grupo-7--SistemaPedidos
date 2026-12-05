@@ -2,11 +2,11 @@
 
 ## 1. Factory Method
 
-- **Clasificación:** Creacional (GoF)
+- **Clasificación:** Creacional (GoF).
 - **Problema:** el sistema debe crear pedidos de distinto tipo (local, delivery, recojo). Con `if/else` en el
   código cliente, cada tipo nuevo obliga a modificar código que ya funciona.
 - **Solución aplicada:** `PedidoCreator` declara el método fábrica `crearPedido()` y cada `ConcreteCreator`
-  decide qué `Pedido` concreto instanciar.
+  decide qué `Pedido` concreto instanciar. `registrarPedido()` contiene el flujo común: validar, crear y suscribir observadores.
 - **Clases participantes:**
 
 | Rol | Clase |
@@ -16,9 +16,8 @@
 | Product | `Pedido` |
 | ConcreteProduct | `PedidoLocal`, `PedidoDelivery`, `PedidoRecojo` |
 
-- **Validaciones:** `PedidoCreator.registrarPedido()` rechaza clientes vacios y pedidos sin productos; `PedidoDeliveryCreator` exige direccion.
-- **Ventajas:** cumple OCP (nuevo tipo = nuevas clases), reduce el acoplamiento entre el cliente y las clases concretas.
-- **Desventajas:** aumenta el número de clases.
+- **Ventajas:** cumple Abierto/Cerrado (nuevo tipo = nuevas clases), reduce el acoplamiento entre el cliente y las clases concretas, centraliza las validaciones.
+- **Desventajas:** aumenta el número de clases (un creator por cada tipo de pedido).
 
 ### Antes / después
 
@@ -37,8 +36,8 @@ Pedido p = creator.registrarPedido(cliente, items);
 
 ## 2. Observer
 
-- **Clasificación:** De comportamiento (GoF)
-- **Problema:** al cambiar el estado de un pedido deben enterarse cliente, cocina e inventario. Si `Pedido`
+- **Clasificación:** De comportamiento (GoF).
+- **Problema:** al cambiar el estado de un pedido deben enterarse cliente, cocina, inventario y auditoría. Si `Pedido`
   los llama directamente, queda acoplado a todos y agregar un área nueva obliga a modificarlo.
 - **Solución aplicada:** `Pedido` implementa `Sujeto` y mantiene una lista de `Observador`; al ejecutar
   `cambiarEstado()` llama a `notificarObservadores()`.
@@ -50,9 +49,8 @@ Pedido p = creator.registrarPedido(cliente, items);
 | Observer | `Observador` |
 | ConcreteObserver | `NotificadorCliente`, `ControlInventario`, `PanelCocina`, `RegistroAuditoria` |
 
-- **Prueba de extensibilidad:** `RegistroAuditoria` se agrego en el segundo avance sin modificar `Pedido`.
-- **Ventajas:** bajo acoplamiento, nuevos observadores sin tocar `Pedido` (OCP), notificación automática.
-- **Desventajas:** el orden de notificación no está garantizado; muchos observadores pueden afectar el rendimiento.
+- **Ventajas:** bajo acoplamiento, nuevos observadores sin tocar `Pedido` (Abierto/Cerrado), notificación automática. `RegistroAuditoria` se agregó en el segundo avance sin modificar `Pedido`.
+- **Desventajas:** el orden de notificación no está garantizado y un observador lento afecta a los demás, ya que se notifica de forma síncrona.
 
 ### Antes / después
 
@@ -71,3 +69,13 @@ public void cambiarEstado(EstadoPedido e) {
     notificarObservadores();
 }
 ```
+
+## 3. Principios SOLID y GRASP
+
+| Principio | Dónde se cumple |
+| --- | --- |
+| Responsabilidad Única (SOLID) | Cada observador hace una sola cosa; el Creator solo crea y registra; `Pedido` solo gestiona su estado y su total |
+| Abierto/Cerrado (SOLID) | Nuevo tipo de pedido = `Pedido` + `Creator` nuevos; nuevo observador = una clase que implementa `Observador` |
+| Inversión de dependencias (SOLID) | `Pedido` depende de la interfaz `Observador`, no de las clases concretas |
+| Creador (GRASP) | `PedidoCreator` es quien crea los pedidos |
+| Experto en información (GRASP) | `Pedido` calcula su propio total porque tiene sus productos y su costo de envío |
